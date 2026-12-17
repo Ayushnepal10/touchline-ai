@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+node_modules/
+usage-state.json
+touchline-deploy.zip
+*.log
