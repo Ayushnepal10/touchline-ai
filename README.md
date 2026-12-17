@@ -65,6 +65,6 @@ The Azure-hosted public demo is deployed and its backend health endpoint passed.
 - [x] Add durable Azure Files usage tracking; confirmed quota file creation
 - [ ] Add production authentication, distributed rate limits and observability before public live-feed operation
 - [x] Configure repository-scoped OIDC identity, app/registry roles and GitHub Actions CI (first test run passed)
-- [ ] Verify manual deployment workflow end-to-end
+- [x] Verify manual deployment workflow end-to-end ([successful GitHub Actions run](https://github.com/Ayushnepal10/touchline-ai/actions/runs/49970397329))
 
 No actual API keys or deployment secrets are in this repository. Professional footballers' biometric data is not fabricated. See the archive's detailed README and architecture document for provider setup, cost planning, limitations and references.
