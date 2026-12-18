@@ -1,71 +1,52 @@
 # Touchline AI ⚽
 
-**Football intelligence on Microsoft Azure** — a personal portfolio project by Ayush Nepal.
+**Football intelligence on Microsoft Azure** — a personal engineering portfolio by Ayush Nepal.
 
-[Open the deployed dashboard](https://touchline-ai.greenrock-f2c2b8f2.eastus2.azurecontainerapps.io/) · [Download complete source](Touchline-AI-Phase-2-Source.zip) · [Backend health](https://touchline-ai.greenrock-f2c2b8f2.eastus2.azurecontainerapps.io/api/health)
+[Open the deployed dashboard](https://touchline-ai.greenrock-f2c2b8f2.eastus2.azurecontainerapps.io/) · [Download the complete Phase 3.1 source](Touchline-AI-Phase-3.1-Source.zip) · [Backend health](https://touchline-ai.greenrock-f2c2b8f2.eastus2.azurecontainerapps.io/api/health)
 
-> Deployment status: Azure Container Apps is running the public demo. All displayed match fixtures, standings and player statistics in demo mode are illustrative. Azure OpenAI GPT-4.1-mini is deployed and the dashboard chatbot has been tested end-to-end. API-Football free account and its credential are configured and privately tested. The live-fixtures endpoint responded, but current-season league fixtures and standings were rejected by the free plan (2022–2024 season access only for those queries). Public display stays synthetic pending a suitable plan and confirmation of display rights.
+## Production status
 
-## Product
+Phase 3.1 is deployed on Azure Container Apps. The free Football-Data.org API was validated for 2026–27 standings and top-ten scorers in all five competitions: Premier League, La Liga, Bundesliga, Serie A and Ligue 1. Production fixtures and tables are sourced from the provider, not simulated. The free plan's scores and schedules are delayed; the UI displays source, freshness and availability. Scorer lists refresh independently and can be temporarily incomplete on startup. No third-party logos or photos are redistributed.
 
-- Match center for Premier League, La Liga, Bundesliga, Serie A and Ligue 1
-- Fixture status, scoring leaders, league tables, per-90 analytics, saved matches and drill-downs
-- Azure OpenAI GPT-4.1-mini chatbot with snapshot grounding and deterministic fallback
-- Pre-match form outlook, derived transparently from table statistics; not a calibrated prediction
-- Performance lab for user-entered, measured maximum and resting heart rates; VO₂ max estimate, not professional-player wearable telemetry or a clinical measurement
-- Responsive dashboard and explicit data freshness / demo status
+Football data provided by the Football-Data.org API.
 
-## Architecture
+## Features
 
+- Match center: rolling nine-day fixture window, provider score/status, favorites and league filters.
+- Full league tables with independently tracked sync times; goal and assist totals where provided, unavailable fields explicitly marked.
+- Azure OpenAI GPT-4.1-mini analyst grounded in the loaded snapshot, plus a deterministic fallback; production chatbot verified with a current Premier League standings question.
+- Match outlook from available team statistics as a transparent illustrative estimate rather than a prediction guarantee.
+- VO₂ max estimation lab from user-entered measured heart rates; no invented professional-player biometric data.
+- Responsive dashboard, Server-Sent Events (SSE), source attribution, stale-data warnings and visible usage controls.
 
-authoring source → Docker image → Azure Container Registry → Azure Container Apps (HTTPS)
-
-
-authorized data provider → Node.js ingestion / cache → SSE stream → browser dashboard
+## Cloud architecture
 
 
-snapshot + user question → optional Azure OpenAI chat endpoint → grounded answer
+default-free provider → Node.js ingestion/cache → SSE → dashboard
 
-The deployed container uses an Azure-managed identity with scoped AcrPull access to its own registry, external HTTPS ingress, 0–1 replicas, and a server-only Azure OpenAI secret. The football credential has been stored as an Azure Container Apps secret; it is not activated in the public app pending plan and display-rights verification. Scale-to-zero can cause a cold start. The optional provider adapter includes request coalescing, adaptive polling and daily request caps. The browser receives updates after polling; it cannot guarantee instant goal delivery. Quota usage is persisted to a mounted Azure Files volume; the deployment is deliberately single-replica. Free-tier provider mode limits the app to 90 calls/day with nominal ten-minute active polling and hourly idle polling. Public model calls are capped at 10/day. These are best-effort app limits, not a billing guarantee.
+snapshot + question → Azure OpenAI → grounded answer
 
-## Run the complete project locally
+GitHub Actions → test + build → scoped OIDC identity → Azure Container Registry → Azure Container Apps
 
-The full runnable source tree (frontend, backend, tests, Dockerfile, documentation and CI workflows) is in [Touchline-AI-Phase-2-Source.zip](Touchline-AI-Phase-2-Source.zip). Extract it to an empty folder; run these commands from that folder, not the outer repository. Node.js 22+ is required.
+Azure uses managed identity for registry pull, HTTPS ingress, 0–1 replicas, and server-only secrets. Azure Files stores daily usage counters. Scale-to-zero may introduce cold starts. Football-Data.org polls every 10 minutes during active/near matches and 15 minutes when idle, with faster initial retries for incomplete tables/scorers; table and scoring refresh periods are two and six hours respectively. SSE pushes completed updates to connected browsers, but cannot eliminate upstream latency. The app caps Football-Data.org at 300 calls/day and Azure AI at 10 calls/day. API-Football's free account is privately tested; its current-season access restrictions and separate public-display-rights requirements mean its optional faster overlay remains disabled. The $50 Azure resource-group budget alert is not a hard spending cap. The two sports provider subscriptions are free; Azure infrastructure and model usage can incur charges.
 
-```bash
+## Run locally
+
+
+a. Download and unzip [Touchline-AI-Phase-3.1-Source.zip](Touchline-AI-Phase-3.1-Source.zip).
+
+b. With Node.js 22+, run:
+
+```sh
 npm test
 npm run check
 npm start
-# Open http://localhost:8080
 ```
 
-The archive contains:
+c. Open http://localhost:8080. Without configured keys, the application visibly runs in demo mode. See the archive's README and environment template for provider configuration, quotas and deployment details. Never commit credentials.
 
-```text
-dist/                  Dashboard UI and demo data
-server/                HTTP API, SSE, football adapter and tests
-scripts/               Optional Azure App Service deployment script
-.github/workflows/     Optional CI and Azure deployment workflows
-docs/architecture.md    Architecture and operational tradeoffs
-Dockerfile             Container build
-.env.example           Configuration template (no secrets)
-README.md              Detailed setup and source references
-```
+The complete source archive includes the frontend, backend, normalizers, analytics, tests, Dockerfile and documentation. The repository-level workflow runs the test suite and Docker build on pushes and PRs, with Azure publishing gated to manual workflow dispatch. Eleven tests passed locally, including a mocked HTTP integration test. The earlier passwordless OIDC deployment was verified in [this successful GitHub Actions run](https://github.com/Ayushnepal10/touchline-ai/actions/runs/49970397329).
 
-## Deployment and next milestones
+## Limits and next steps
 
-The Azure-hosted public demo is deployed and its backend health endpoint passed. The project uses consumption-based Container Apps because App Service B1 quota was unavailable in the selected subscription. A $50/month resource-group budget alert was configured; alerts are not hard spending caps. Actual Azure charges depend on usage; a sports feed subscription is billed separately.
-
-- [x] Build the dashboard, API, local analyst and performance lab
-- [x] Validate normalization tests and JavaScript syntax
-- [x] Build the Docker image in Azure Container Registry
-- [x] Deploy the public demo over HTTPS to Azure Container Apps
-- [x] Register the free API-Football account, verify credential and live endpoint privately, and store the credential securely in Azure
-- [ ] Activate a licensed sports data feed with verified current-season coverage, timeliness and public display rights
-- [x] Provision Azure OpenAI GPT-4.1-mini and validate grounded synthetic-context responses
-- [x] Add durable Azure Files usage tracking; confirmed quota file creation
-- [ ] Add production authentication, distributed rate limits and observability before public live-feed operation
-- [x] Configure repository-scoped OIDC identity, app/registry roles and GitHub Actions CI (first test run passed)
-- [x] Verify manual deployment workflow end-to-end ([successful GitHub Actions run](https://github.com/Ayushnepal10/touchline-ai/actions/runs/49970397329))
-
-No actual API keys or deployment secrets are in this repository. Professional footballers' biometric data is not fabricated. See the archive's detailed README and architecture document for provider setup, cost planning, limitations and references.
+True second-by-second licensed live-event delivery and detailed on-pitch events require a suitable provider entitlement and public display rights. Professional wearable GPS, heart-rate, HRV and VO₂ measurements require consented device integrations or validated tests; match statistics alone cannot produce them. Future improvements include licensed richer match-event coverage, durable data caching across cold starts and user-authorized wearable integration. This project is independent and not affiliated with the leagues, clubs or Microsoft as an official product.
