@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: unzip -q Touchline-AI-Phase-2-Source.zip -d source
+      - run: unzip -q Touchline-AI-Phase-3-Source.zip -d source
       - run: cd source && npm test && npm run check && docker build -t touchline:test .
   deploy:
     if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
@@ -30,7 +30,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q Touchline-AI-Phase-2-Source.zip -d source
+      - run: unzip -q Touchline-AI-Phase-3-Source.zip -d source
       - uses: azure/login@v2
         with:
           client-id: ${{ secrets.TOUCHLINE_AZURE_CLIENT_ID }}
